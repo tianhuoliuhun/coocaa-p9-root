@@ -165,6 +165,8 @@ adb shell 'for p in $(pidof com.android.bluetooth) $(pidof audioserver); do echo
    > **注意**：`com.tianci.movieplatform` 与 `system_server`、NTP 对时等核心服务共用 `uid=1000`（`android.uid.system`），**切勿**按 UID 对它做 `iptables` / `netpolicy` 断网，否则会切断系统网络。
 2. **蓝牙 `A2dpOffloadEnabled: false` 为硬件限制**：
    实测 `sys.usb.bluetooth=1`、`persist.vendor.bluetooth.rtkcoex=true`——蓝牙为 USB 接口 Realtek 二合一模块，与主控音频 DSP 之间无硬件 I2S/PCM 直通总线，有 root 也无法开启硬件 A2DP Offload。
+3. **本地 APK 安装绕开酷开拦截（无需替换 `/system`）**：
+   `/system/priv-app/SkyPackageInstaller/SkyPackageInstaller.apk`（`com.android.packageinstaller`）同时负责系统运行时权限弹窗，不建议直接删除或替换。可在 `/data/app` 安装 **`InstallerX` 经典原版 `1.7`**（`com.rosan.installer.x`，授权器选 `root`）接管本地 APK 安装（`InstallerX-Revived 26.09` 在该 Android 9 固件上会闪退）。
 
 ## 永久 root（可选，重启后仍有效）
 
