@@ -51,8 +51,26 @@ adb ── JDWP 断点注入 ──▶ com.cvte.tv.api.impl      (uid=1000 syste
 
 - Windows + PowerShell（5.1 或 7 均可）；`adb` 在 PATH 里
 - Python 3；需要 `capstone`：`pip install capstone`
-- 投影仪已唤醒，网络 ADB 已开启（`<投影仪 IP>:5555`）
-- 酷开 P9 开 ADB：设置 → 通用 → 选中「关于本机」连按遥控器**左键 7 次** → 返回「通用」会出现「开发者选项」→ 打开 USB 调试（详见 [cleanyourtv 的 P9 说明](https://github.com/Gathin23/cleanyourtv/tree/main/examples/coocaa-p9-projector)）
+- 投影仪已唤醒，网络 ADB 已开启（`<投影仪 IP>:5555`），打开方法见下
+
+## 如何打开 ADB（酷开 P9）
+
+1. 投影仪进入 **设置 → 通用**。
+2. 光标移到 **关于本机** 上停住（不点进去），用遥控器连续按 **左键 7 次**：
+   `LEFT LEFT LEFT LEFT LEFT LEFT LEFT`
+3. 退回到 **通用** 菜单，**开发者选项** 会出现在「关于本机」下方。
+4. 进入开发者选项，打开 **USB 调试**。
+5. 在电脑上连接：
+
+   ```powershell
+   adb connect <投影仪IP>:5555
+   adb devices
+   ```
+
+   显示 `device` 即成功；若投影仪弹出「允许 USB 调试」对话框，勾选「一律允许」后确定。
+   不知道 IP 时可在电脑上执行 `adb mdns services` 找 `_adb._tcp`，或用路由器后台查看。
+
+更详细的图文说明见 [docs/enable-adb.md](docs/enable-adb.md)。
 
 ## 用法
 
@@ -99,6 +117,7 @@ Permissive
 | `root_via_jdwp.py` | JDWP 客户端库（来自 InfTyve/Skyworth-RootPoC，GPL-3.0） |
 | `rootsock.c` / `rootsock` | 连接 `/dev/socket/rootdaemon` 的 C 源码与 ARMv7 二进制 |
 | `tuning/p9tune.sh` | 可选的手动调优脚本（见下） |
+| `docs/enable-adb.md` | 酷开 P9 打开 ADB / USB 调试的详细步骤 |
 
 ## 可选调优（手动，重启后失效）
 
