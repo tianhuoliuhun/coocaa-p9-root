@@ -1,0 +1,141 @@
+# coocaa-p9-root — 酷开 P9 投影仪临时 root 工具
+
+在 **酷开 P9 投影仪**（MediaTek MT5862 / Android 9 / 内核 4.9.118 / 32 位）上，用一条命令以 **root（uid=0）** 身份执行 shell 命令。
+
+- 不刷机、不解锁 Bootloader、不写系统分区。
+- 不安装 `su` / Magisk；root 只在 `rootdaemon` 的进程上下文里生效（临时通道）。
+- 每次执行需要投影仪开着 ADB（网络 5555）。
+
+## 适用设备
+
+| 项 | 值 |
+|---|---|
+| 机型 | 酷开 P9 投影仪（Coocaa P9） |
+| SoC / 平台 | MediaTek MT5862（`mt5862_bga_1g`），4×Cortex-A53，`armeabi-v7a` |
+| 系统 | Android 9（SDK 28），Coocaa OS，`PPR2.180905.006.A1 dev-keys` |
+| 内核 | `4.9.118+`，PREEMPT，SELinux Permissive |
+| 安全补丁 | 2020-04-05 |
+
+工作原理依赖两条该固件自带的东西：一个 **DEBUGGABLE 的 system UID 系统应用** 和一个 **以 root 运行的 `rootdaemon`**。
+其他机型 / 固件未经验证，未必有同样的组件。
+
+## 原理
+
+```
+PC  p9-root.ps1
+ │  adb push rootsock + 两个 sh 脚本
+ ▼
+adb ── JDWP 断点注入 ──▶ com.cvte.tv.api.impl      (uid=1000 system, DEBUGGABLE, 常驻)
+                               │ Runtime.exec("sh /data/local/tmp/p9root_outer.sh")
+                               ▼
+                        /data/local/tmp/rootsock
+                               │ 连接 /dev/socket/rootdaemon
+                               ▼
+                        rootdaemon (uid=0, u:r:rootdaemon:s0)
+                               │ popen("sh /data/local/tmp/p9root_run.sh")
+                               ▼
+                        stdout → /sdcard/p9root_out.txt → PC 显示
+```
+
+具体步骤：
+
+1. `com.cvte.tv.api.impl`（来自 `/system/app/cvte-tv-service`）是 `android.uid.system`、`PERSISTENT`、标记 `DEBUGGABLE` 的常驻系统应用，因此 `adb jdwp` 能连上它。
+2. 在它的 `android.os.Handler#dispatchMessage` 设断点，发 `cvte.at.FactoryKey` 广播触发消息分发，用 JDWP 调 `Runtime.exec()`，**以 uid=1000 (system) 身份**执行命令。
+3. `/dev/socket/rootdaemon`（权限 `600 system:system`）由 init 服务 `/vendor/etc/init/hw/init.root_shell_tool.rc` 启动，可执行文件 `/system/xbin/rootdaemon`。它以 **root** 跑 `popen(command)` 并把输出发回。
+4. `rootsock` 是一个约 7 KB 的 ARMv7 动态链接小程序，用于从 system 上下文连接该 UNIX socket。
+5. `root_via_jdwp.py` 里的 JDWP 客户端（来自 [InfTyve/Skyworth-RootPoC](https://github.com/InfTyve/Skyworth-RootPoC)）负责断点注入。
+
+> 试过 MediaTek 的 `mtk-su`（CVE-2020-0069），该芯片上返回 `Incompatible platform`，未采用。
+
+## 前置条件
+
+- Windows + PowerShell（5.1 或 7 均可）；`adb` 在 PATH 里
+- Python 3；需要 `capstone`：`pip install capstone`
+- 投影仪已唤醒，网络 ADB 已开启（`<投影仪 IP>:5555`）
+- 酷开 P9 开 ADB：设置 → 通用 → 选中「关于本机」连按遥控器**左键 7 次** → 返回「通用」会出现「开发者选项」→ 打开 USB 调试（详见 [cleanyourtv 的 P9 说明](https://github.com/Gathin23/cleanyourtv/tree/main/examples/coocaa-p9-projector)）
+
+## 用法
+
+```powershell
+git clone https://github.com/tianhuoliuhun/coocaa-p9-root.git
+cd coocaa-p9-root
+pip install capstone
+
+# 自动探测（adb devices 或 adb mdns 里找 model=Projector 的设备）
+.\p9-root.ps1 id
+
+# 多条命令
+.\p9-root.ps1 "getprop ro.build.display.id; getenforce; ls /data | head"
+
+# 指定设备
+.\p9-root.ps1 -Serial <投影仪IP>:5555 "id"
+```
+
+CMD 下：
+
+```bat
+p9-root.cmd id
+```
+
+- 可通过环境变量 `P9_ROOT_SERIAL` 指定设备。
+- 不传命令时默认执行 `id`。
+- `-VerboseBridge` 可查看 JDWP 注入的细节。
+
+### 实测输出
+
+```
+uid=0(root) gid=0(root) groups=0(root) context=u:r:rootdaemon:s0
+PPR2.180905.006.A1 dev-keys
+Permissive
+```
+
+## 文件
+
+| 文件 | 说明 |
+|---|---|
+| `p9-root.ps1` | 主入口：探测设备、推送文件、调用 JDWP 桥、等待并打印输出 |
+| `p9-root.cmd` | CMD 快捷入口（调用 Windows PowerShell） |
+| `p9-root-bridge.py` | JDWP 桥：`pidof com.cvte.tv.api.impl` → `adb forward` → 断点注入，失败自动重试（最多 3 次） |
+| `root_via_jdwp.py` | JDWP 客户端库（来自 InfTyve/Skyworth-RootPoC，GPL-3.0） |
+| `rootsock.c` / `rootsock` | 连接 `/dev/socket/rootdaemon` 的 C 源码与 ARMv7 二进制 |
+| `tuning/p9tune.sh` | 可选的手动调优脚本（见下） |
+
+## 可选调优（手动，重启后失效）
+
+`tuning/p9tune.sh --once` 会用 root 做：
+
+- `com.android.bluetooth`、`audioserver` 的 nice 设为 **-12**（脚本会按当前 nice 算差值，因为 toybox 的 `renice -n` 是增量语义）
+- `com.android.bluetooth` 的 `oom_score_adj` = **-800**
+- `vm.swappiness` = **60**
+
+```powershell
+adb push tuning/p9tune.sh /data/local/tmp/p9tune.sh
+adb shell chmod 755 /data/local/tmp/p9tune.sh
+.\p9-root.ps1 "sh /data/local/tmp/p9tune.sh --once"
+```
+
+验证：
+
+```powershell
+adb shell 'for p in $(pidof com.android.bluetooth) $(pidof audioserver); do echo "$(cat /proc/$p/comm) nice=$(awk "{print \$19}" /proc/$p/stat) oom=$(cat /proc/$p/oom_score_adj)"; done; cat /proc/sys/vm/swappiness'
+```
+
+> 说明：这些值是运行时的（重启 / 进程重启后恢复默认）。曾尝试把同样的调优做成 `/vendor/etc/init` 的 init 服务开机自动执行，
+> 但在 P9 的固件上没能被 init 注册（`init.svc.*` 不出现），已放弃并还原，不包含在本仓库里。
+
+## 限制与免责声明
+
+- **临时 root 通道**：没有 `su` 二进制 / 管理器；普通 App 无法请求 root。重启后要重新连接 ADB 再跑一次。
+- 仅在一台酷开 P9（`PPR2.180905.006.A1`，kernel 4.9.118）上实测；固件不同可能完全不适用。
+- 注入后 `com.cvte.tv.api.impl` 偶尔会被系统重启（PID 变化）；JDWP 桥会重新 `pidof` 并自动重试。
+- 调试通道是 ADB 明文 5555 端口，请在可信的局域网使用，用完可关闭 USB 调试。
+- 本工具来自个人逆向/折腾记录，按「现状」提供，不保证安全或适用性；使用风险自负。
+
+## 致谢
+
+- JDWP 注入工具：[InfTyve/Skyworth-RootPoC](https://github.com/InfTyve/Skyworth-RootPoC)（GPL-3.0）
+- 酷开 P9 设备资料：[Gathin23/cleanyourtv — examples/coocaa-p9-projector](https://github.com/Gathin23/cleanyourtv/tree/main/examples/coocaa-p9-projector)
+
+## License
+
+GPL-3.0（见 [LICENSE](LICENSE)）。`root_via_jdwp.py` 来自 GPL-3.0 的上游仓库。
