@@ -11,11 +11,8 @@
 不想看长文、想让别的 AI 助手直接上手？见 **[AI-PROMPTS.md](AI-PROMPTS.md)** ——
 里面是可整段复制（GitHub 代码块带 Copy 按钮）的提示词：
 
-1. 日常以 root 操作投影仪（已部署永久 root，最常用）
-2. 还没有 root：用 p9-root 拿临时 root
-3. 从临时 root 安装永久 root
-4. 回滚永久 root
-5. 只读状态体检
+1. 临时 root（Windows `p9-root.ps1`，不改系统分区）
+2. 永久 root（已部署 `/vendor/bin/su`，重启后仍可用）
 
 仓库根目录的 [AGENTS.md](AGENTS.md) 也会让读仓库的 AI 代理自动看到 root 使用方式。
 

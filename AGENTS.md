@@ -7,7 +7,7 @@
 - 设备连接：`adb connect <投影仪IP>:5555` → `adb -s <投影仪IP>:5555 shell getprop ro.product.model` 应为 `Projector`
 - 获取 root：`adb -s <投影仪IP>:5555 shell "su -c 'id'"` → 期望 `uid=0(root) ... context=u:r:rootdaemon:s0`
 - 完整的 AI 交接口令（可直接复制）：[docs/ai-handoff.md](docs/ai-handoff.md)
-- 更多可复制咒语（日常 root / 临时 root / 装永久 root / 回滚 / 体检）：[AI-PROMPTS.md](AI-PROMPTS.md)
+- 更多可复制咒语（临时 root / 永久 root）：[AI-PROMPTS.md](AI-PROMPTS.md)
 - 永久 root 的原理/回滚：[docs/permanent-root.md](docs/permanent-root.md)
 - 只有临时 root 时：`.\p9-root.ps1 "命令"`（需要 Windows + adb + Python capstone）
 
