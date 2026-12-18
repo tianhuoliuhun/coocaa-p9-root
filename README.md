@@ -162,7 +162,7 @@ adb shell 'for p in $(pidof com.android.bluetooth) $(pidof audioserver); do echo
    su -c 'pm disable com.tianci.movieplatform/com.coocaa.dialogbox.DialogBoxService'
    su -c 'pm disable com.tianci.movieplatform/com.tianci.laboratory.service.LaboratoryApiService'
    ```
-   > **注意**：`com.tianci.movieplatform` 与 `system_server`、NTP 对时等核心服务共用 `uid=1000`（`android.uid.system`），**切勿**按 UID 对它做 `iptables` / `netpolicy` 断网，否则会切断系统网络。
+   > **注意**：`com.tianci.movieplatform` 与 `system_server`、NTP 对时等核心服务共用 `uid=1000`（`android.uid.system`），**切勿**按 UID 对它做 `iptables` / `netpolicy` 断网，否则会切断系统网络。禁用上述两个子服务后，`dumpsys meminfo` 实测其 `Private Dirty` 仅剩 **~4.0 MB**（`Graphics = 0`），`ps` 看到的 ~120 MB RSS 主要是共享只读映射，无需再冒险禁用剩余核心服务。
 2. **蓝牙 `A2dpOffloadEnabled: false` 为硬件限制**：
    实测 `sys.usb.bluetooth=1`、`persist.vendor.bluetooth.rtkcoex=true`——蓝牙为 USB 接口 Realtek 二合一模块，与主控音频 DSP 之间无硬件 I2S/PCM 直通总线，有 root 也无法开启硬件 A2DP Offload。
 3. **本地 APK 安装绕开酷开拦截（无需替换 `/system`）**：
