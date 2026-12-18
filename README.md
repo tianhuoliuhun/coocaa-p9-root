@@ -6,6 +6,19 @@
 - 不安装 `su` / Magisk；root 只在 `rootdaemon` 的进程上下文里生效（临时通道）。
 - 每次执行需要投影仪开着 ADB（网络 5555）。
 
+## AI 咒语（可直接复制）
+
+不想看长文、想让别的 AI 助手直接上手？见 **[AI-PROMPTS.md](AI-PROMPTS.md)** ——
+里面是可整段复制（GitHub 代码块带 Copy 按钮）的提示词：
+
+1. 日常以 root 操作投影仪（已部署永久 root，最常用）
+2. 还没有 root：用 p9-root 拿临时 root
+3. 从临时 root 安装永久 root
+4. 回滚永久 root
+5. 只读状态体检
+
+仓库根目录的 [AGENTS.md](AGENTS.md) 也会让读仓库的 AI 代理自动看到 root 使用方式。
+
 ## 适用设备
 
 | 项 | 值 |
