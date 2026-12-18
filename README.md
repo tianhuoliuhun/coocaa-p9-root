@@ -118,6 +118,8 @@ Permissive
 | `rootsock.c` / `rootsock` | 连接 `/dev/socket/rootdaemon` 的 C 源码与 ARMv7 二进制 |
 | `tuning/p9tune.sh` | 可选的手动调优脚本（见下） |
 | `docs/enable-adb.md` | 酷开 P9 打开 ADB / USB 调试的详细步骤 |
+| `permanent/su.c` / `permanent/su` | 永久 root：通过 rootdaemon socket 的 su 包装（源码 / ARMv7 二进制） |
+| `docs/permanent-root.md` | 永久 root 的步骤、原理、回滚与其他仓库做法 |
 
 ## 可选调优（手动，重启后失效）
 
@@ -142,9 +144,26 @@ adb shell 'for p in $(pidof com.android.bluetooth) $(pidof audioserver); do echo
 > 说明：这些值是运行时的（重启 / 进程重启后恢复默认）。曾尝试把同样的调优做成 `/vendor/etc/init` 的 init 服务开机自动执行，
 > 但在 P9 的固件上没能被 init 注册（`init.svc.*` 不出现），已放弃并还原，不包含在本仓库里。
 
+## 永久 root（可选，重启后仍有效）
+
+临时 root 之后可以把 rootdaemon 的 socket 权限从 `600 system system` 改成 `666 system system`
+（改 `/vendor/etc/init/hw/init.root_shell_tool.rc`），并在 `/vendor/bin/su` 放一个约 7KB 的
+C 包装（`permanent/su.c`）。重启后普通 adb shell 直接：
+
+```powershell
+adb shell su -c id
+# uid=0(root) ... context=u:r:rootdaemon:s0
+```
+
+`su -c "exit 7"` 也能返回正确的退出码。完整步骤 / 原理 / 回滚见
+**[docs/permanent-root.md](docs/permanent-root.md)**。
+
+> 注意：改后本机任意 uid 的 App 都能向 rootdaemon 发命令。这是把厂商自带的 root 服务对本地开放，
+> 不是 Magisk（没有授权管理/隐藏）。改动前请备份原 rc。
+
 ## 限制与免责声明
 
-- **临时 root 通道**：没有 `su` 二进制 / 管理器；普通 App 无法请求 root。重启后要重新连接 ADB 再跑一次。
+- **临时 root 通道**（默认用法）：没有 `su` 二进制 / 管理器；重启后要重新连接 ADB 再跑一次。也可以按 [docs/permanent-root.md](docs/permanent-root.md) 改成永久 root。
 - 仅在一台酷开 P9（`PPR2.180905.006.A1`，kernel 4.9.118）上实测；固件不同可能完全不适用。
 - 注入后 `com.cvte.tv.api.impl` 偶尔会被系统重启（PID 变化）；JDWP 桥会重新 `pidof` 并自动重试。
 - 调试通道是 ADB 明文 5555 端口，请在可信的局域网使用，用完可关闭 USB 调试。
