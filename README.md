@@ -157,6 +157,18 @@ adb shell 'for p in $(pidof com.android.bluetooth) $(pidof audioserver); do echo
 > 说明：这些值是运行时的（重启 / 进程重启后恢复默认）。曾尝试把同样的调优做成 `/vendor/etc/init` 的 init 服务开机自动执行，
 > 但在 P9 的固件上没能被 init 注册（`init.svc.*` 不出现），已放弃并还原，不包含在本仓库里。
 
+### 持久化调优与实测硬件限制（root）
+
+1. **精准削减 `com.tianci.movieplatform` 冗余子服务（持久化生效，不影响开机）**：
+   `com.tianci.movieplatform` 为酷开开机硬依赖，不可整包禁用；但在 root 下可单独禁用内部广告弹窗与实验室服务（实测后台 RSS 从 ~141 MB 降至 ~58.7 MB）：
+   ```sh
+   su -c 'pm disable com.tianci.movieplatform/com.coocaa.dialogbox.DialogBoxService'
+   su -c 'pm disable com.tianci.movieplatform/com.tianci.laboratory.service.LaboratoryApiService'
+   ```
+   > **注意**：`com.tianci.movieplatform` 与 `system_server`、NTP 对时等核心服务共用 `uid=1000`（`android.uid.system`），**切勿**按 UID 对它做 `iptables` / `netpolicy` 断网，否则会切断系统网络。
+2. **蓝牙 `A2dpOffloadEnabled: false` 为硬件限制**：
+   实测 `sys.usb.bluetooth=1`、`persist.vendor.bluetooth.rtkcoex=true`——蓝牙为 USB 接口 Realtek 二合一模块，与主控音频 DSP 之间无硬件 I2S/PCM 直通总线，有 root 也无法开启硬件 A2DP Offload。
+
 ## 永久 root（可选，重启后仍有效）
 
 临时 root 之后可以把 rootdaemon 的 socket 权限从 `600 system system` 改成 `666 system system`
