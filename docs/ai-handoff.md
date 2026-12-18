@@ -33,7 +33,8 @@
     或者 https://github.com/tianhuoliuhun/coocaa-p9-root 里的 p9-root.ps1（需要 adb + Python + capstone）。
   * 也可以在 adb shell 里用 /vendor/bin/p9rootsock "命令"（直连 rootdaemon 的备用客户端）。
 - /vendor 平时是只读的；需要写 /vendor（比如改 init rc）时先：su -c 'mount -o rw,remount /vendor'，改完谨慎。
-- 不要禁用 com.tianci.movieplatform（酷开开机桌面依赖）等系统包；不要随意改 /vendor/etc/init。
+- 不要禁用 com.tianci.movieplatform 整包（酷开开机桌面依赖），可单独禁用其 DialogBoxService / LaboratoryApiService 减负，但切勿按 uid=1000 对其断网（与 system 共用 UID）；不要随意改 /vendor/etc/init。
+- 蓝牙为 USB 模块（sys.usb.bluetooth=1），不支持硬件 A2DP Offload（A2dpOffloadEnabled: false），无需尝试开启。
 - adb 网络调试端口是明文 5555，请在可信局域网使用。
 ```
 

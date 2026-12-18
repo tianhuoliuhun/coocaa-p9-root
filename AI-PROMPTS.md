@@ -38,7 +38,8 @@
 - 如果 su 不可用：用电脑上的 D:\HM\tools\p9-root\p9-root.ps1 "命令"（临时 root），
   或 adb shell '/vendor/bin/p9rootsock "命令"'（直连 rootdaemon 的备用客户端）。
 - /vendor 平时只读；要写先：su -c 'mount -o rw,remount /vendor'。
-- 不要禁用 com.tianci.movieplatform 等系统包（酷开开机桌面依赖），不要随意改 /vendor/etc/init。
+- 不要禁用 com.tianci.movieplatform 整包（酷开开机桌面依赖），可单独禁用其 DialogBoxService / LaboratoryApiService 减负，但切勿按 uid=1000 对其断网（与 system 共用 UID）；不要随意改 /vendor/etc/init。
+- 蓝牙为 USB 模块（sys.usb.bluetooth=1），不支持硬件 A2DP Offload（A2dpOffloadEnabled: false），无需尝试开启。
 - adb 网络调试口是明文 5555，请在可信局域网使用。
 ```
 

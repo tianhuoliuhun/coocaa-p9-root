@@ -14,5 +14,6 @@
 ## 注意
 
 - 不要把真实的局域网 IP 写进仓库，用 `<投影仪IP>` 占位。
-- 不要禁用 `com.tianci.movieplatform`（酷开开机桌面依赖）。
+- 不要禁用 `com.tianci.movieplatform` 整包（酷开开机桌面依赖）；如需减负可单独 `pm disable` 其 `DialogBoxService` 与 `LaboratoryApiService`，且切勿按 `uid=1000` 对其断网（与 `system_server` / NTP 共用 `android.uid.system`）。
+- 蓝牙为 USB Realtek 模块（`sys.usb.bluetooth=1`），`A2dpOffloadEnabled: false` 属硬件限制，无法开启。
 - 修改 `/vendor` 前后要记得 `su -c 'mount -o rw,remount /vendor'` / 备份。
