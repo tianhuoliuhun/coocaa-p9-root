@@ -169,8 +169,8 @@ adb shell 'for p in $(pidof com.android.bluetooth) $(pidof audioserver); do echo
    实测 `sys.usb.bluetooth=1`、`persist.vendor.bluetooth.rtkcoex=true`——蓝牙为 USB 接口 Realtek 二合一模块，与主控音频 DSP 之间无硬件 I2S/PCM 直通总线，有 root 也无法开启硬件 A2DP Offload。
 3. **本地 APK 安装绕开酷开拦截（无需替换 `/system`）**：
    `/system/priv-app/SkyPackageInstaller/SkyPackageInstaller.apk`（`com.android.packageinstaller`）同时负责系统运行时权限弹窗，不建议直接删除或替换。可在 `/data/app` 安装 **`InstallerX` 经典原版 `1.7`**（`com.rosan.installer.x`，授权器选 `root`）接管本地 APK 安装（`InstallerX-Revived 26.09` 在该 Android 9 固件上会闪退）。
-4. **hosts 全量拦截官方桌面的广告与内容（持久化生效，`/system` 分区）**：
-   从设备自带 APK（`SkyADService.apk`、`SkyMovie.apk`、`com.tianci.push`）提取并清洗去重后保留 **305** 个广告/推送/日志/遥测/内容 CDN 域名（已移除 DEX 误提取的 Java 包名、`www.baidu.com` / `www.qq.com` 等公共连通性检测域名，并保留 `passport` / `pay` / `member` 账号与会员域名；`aerial.qust.me` 改为可选注释行），全部按标准格式带 `127.0.0.1 localhost`、`::1 ip6-localhost` 和 `0.0.0.0 ` 前缀写入 `/system/etc/hosts`。`tuning/hosts.p9block` 为拦截名单，`tuning/hosts.stock` 为原始文件，`tuning/apply_hosts.sh` 一键应用（自动备份原文件到 `/data/local/tmp/hosts.bak`）。回滚：`cp /data/local/tmp/hosts.bak /system/etc/hosts`。
+4. **hosts 全量拦截官方桌面的广告、内容与账号/会员（持久化生效，`/system` 分区）**：
+   从设备自带 APK（`SkyADService.apk`、`SkyMovie.apk`、`com.tianci.push`）提取并清洗去重后保留 **312** 个广告/推送/日志/遥测/内容 CDN/账号/支付/会员（`passport` / `pay` / `member`）域名（已移除 DEX 误提取的 Java 包名与 `www.baidu.com` / `www.qq.com` 等公共连通性检测域名；`aerial.qust.me` 改为可选注释行），全部按标准格式带 `127.0.0.1 localhost`、`::1 ip6-localhost` 和 `0.0.0.0 ` 前缀写入 `/system/etc/hosts`。`tuning/hosts.p9block` 为拦截名单，`tuning/hosts.stock` 为原始文件，`tuning/apply_hosts.sh` 一键应用（自动备份原文件到 `/data/local/tmp/hosts.bak`）。回滚：`cp /data/local/tmp/hosts.bak /system/etc/hosts`。
    > hosts 在 `/system` 分区，重启后仍生效。注意 `/` 与 `/vendor` 默认只读，写入前需 `mount -o rw,remount /`。
 5. **按 UID 断网系统应用（iptables，重启后失效需重跑）**：
    `tuning/p9_netblock.sh` 对 10 个独立 UID 的广告/遥测/预装应用（sysreport、messageprovider、ccosservice、sky.ccapi、预装浏览器、儿童频道、主题包等）下发 `iptables`/`ip6tables` 的 `owner --uid-owner ... -j DROP` 规则；`tuning/p9_netunblock.sh` 一键恢复。

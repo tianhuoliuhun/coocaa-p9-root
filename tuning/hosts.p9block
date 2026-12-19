@@ -1,5 +1,5 @@
 # Coocaa P9 hosts blocklist (cleaned & deduplicated)
-# Removes DEX garbage/Java package names, public connectivity checks, and keeps passport/member/pay unblocked.
+# Removes DEX garbage/Java package names and public connectivity checks; blocks coocaa account/member/pay too.
 # Rollback: cp /data/local/tmp/hosts.bak /system/etc/hosts
 127.0.0.1       localhost
 ::1             ip6-localhost
@@ -99,6 +99,7 @@
 0.0.0.0 beta-restful.coocaa.com
 0.0.0.0 beta-webapp.skysrt.com
 0.0.0.0 beta.movie.tc.skysrt.com
+0.0.0.0 beta.passport.coocaa.com
 0.0.0.0 business-video-tc.coocaa.ottcn.com
 0.0.0.0 business-video-tc.coocaa.wasu.tv
 0.0.0.0 business-video-tc.ptskysrt.gitv.tv
@@ -196,6 +197,8 @@
 0.0.0.0 log.ptskysrt.gitv.tv
 0.0.0.0 log.skysrt.com
 0.0.0.0 log.snmcoocaa.aisee.tv
+0.0.0.0 member.ptskysrt.gitv.tv
+0.0.0.0 member.snmcoocaa.aisee.tv
 0.0.0.0 mgredup.coocaa.com
 0.0.0.0 mgredup.coocaa.ottcn.com
 0.0.0.0 mgredup.coocaa.wasu.tv
@@ -208,6 +211,10 @@
 0.0.0.0 movie-tc.snmcoocaa.aisee.tv
 0.0.0.0 movie.tc.jscnnet.com
 0.0.0.0 movie.tc.skysrt.com
+0.0.0.0 passport.ptskysrt.gitv.tv
+0.0.0.0 passport.snmcoocaa.aisee.tv
+0.0.0.0 pay.ptskysrt.gitv.tv
+0.0.0.0 pay.snmcoocaa.aisee.tv
 0.0.0.0 pfg.coocaa.ottcn.com
 0.0.0.0 pfg.coocaa.wasu.tv
 0.0.0.0 pfg.ptskysrt.gitv.tv
