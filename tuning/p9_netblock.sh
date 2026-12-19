@@ -1,26 +1,41 @@
 #!/system/bin/sh
-# P9 系统应用断网（iptables/ip6tables 按 UID DROP）。
+# P9 系统应用断网（iptables/ip6tables 按包名动态查 UID DROP）。
 # 用法（需 root）：sh /data/local/tmp/p9_netblock.sh
 # 重启后规则丢失，重新执行本脚本即可。
 #
-# 断网名单（独立 UID 的广告/遥测/预装应用）：
-#   10022 com.coocaa.sysreport      遥测上报
-#   10030 com.coocaa.mitee.tv       儿童频道
-#   10032 com.coocaa.app_browser    预装浏览器
-#   10034 com.tianci.user           用户服务
-#   10036 com.coocaa.messageprovider 推广弹窗
-#   10038 com.coocaa.sky.ccapi      酷开 API
-#   10040 com.coocaa.os.ccosservice 酷开云服务
-#   10041/10042/10044 三个预装主题包
-#
-# 切勿加入：
-#   uid 1000 (android.uid.system)：movieplatform 与 system_server/NTP 共用，断它=断全网
-#   蓝牙(1002)、投影插件、输入法、B站/当贝桌面等你在用的应用
-UIDS="10022 10030 10032 10034 10036 10038 10040 10041 10042 10044"
-for uid in $UIDS; do
+# 安全保护：仅对 UID >= 10000 的独立应用生效，自动跳过 uid 1000 (system) / 1002 (bluetooth) 等系统 UID。
+PKGS="
+com.coocaa.sysreport
+com.coocaa.mitee.tv
+com.coocaa.app_browser
+com.tianci.user
+com.coocaa.messageprovider
+com.coocaa.sky.ccapi
+com.coocaa.os.ccosservice
+com.coocaa.theme_package_ccos_nine
+com.coocaa.theme_package_starry_night
+com.coocaa.theme_world_cup
+"
+
+PLIST=/data/system/packages.list
+if [ ! -r "$PLIST" ]; then
+  echo "error: cannot read $PLIST (need root)" >&2
+  exit 1
+fi
+
+applied=""
+for pkg in $PKGS; do
+  uid=$(awk -v p="$pkg" '$1 == p {print $2; exit}' "$PLIST")
+  [ -z "$uid" ] && continue
+  # Never block system/shared privileged UIDs (e.g. 1000 android.uid.system, 1002 bluetooth)
+  if [ "$uid" -lt 10000 ] 2>/dev/null; then
+    echo "skip system uid=$uid ($pkg)"
+    continue
+  fi
   iptables -t mangle -C OUTPUT -m owner --uid-owner "$uid" -j DROP 2>/dev/null || \
     iptables -t mangle -I OUTPUT 1 -m owner --uid-owner "$uid" -j DROP
   ip6tables -t mangle -C OUTPUT -m owner --uid-owner "$uid" -j DROP 2>/dev/null || \
     ip6tables -t mangle -I OUTPUT 1 -m owner --uid-owner "$uid" -j DROP
+  applied="$applied $pkg($uid)"
 done
-echo "netblock applied: $UIDS"
+echo "netblock applied:$applied"

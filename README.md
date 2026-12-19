@@ -172,8 +172,9 @@ adb shell 'for p in $(pidof com.android.bluetooth) $(pidof audioserver); do echo
 4. **hosts 全量拦截官方桌面的广告、内容与账号/会员（持久化生效，`/system` 分区）**：
    从设备自带 APK（`SkyADService.apk`、`SkyMovie.apk`、`com.tianci.push`）提取并清洗去重后保留 **312** 个广告/推送/日志/遥测/内容 CDN/账号/支付/会员（`passport` / `pay` / `member`）域名（已移除 DEX 误提取的 Java 包名与 `www.baidu.com` / `www.qq.com` 等公共连通性检测域名；`aerial.qust.me` 改为可选注释行），全部按标准格式带 `127.0.0.1 localhost`、`::1 ip6-localhost` 和 `0.0.0.0 ` 前缀写入 `/system/etc/hosts`。`tuning/hosts.p9block` 为拦截名单，`tuning/hosts.stock` 为原始文件，`tuning/apply_hosts.sh` 一键应用（自动备份原文件到 `/data/local/tmp/hosts.bak`）。回滚：`cp /data/local/tmp/hosts.bak /system/etc/hosts`。
    > hosts 在 `/system` 分区，重启后仍生效。注意 `/` 与 `/vendor` 默认只读，写入前需 `mount -o rw,remount /`。
-5. **按 UID 断网系统应用（iptables，重启后失效需重跑）**：
-   `tuning/p9_netblock.sh` 对 10 个独立 UID 的广告/遥测/预装应用（sysreport、messageprovider、ccosservice、sky.ccapi、预装浏览器、儿童频道、主题包等）下发 `iptables`/`ip6tables` 的 `owner --uid-owner ... -j DROP` 规则；`tuning/p9_netunblock.sh` 一键恢复。
+5. **按包名动态查 UID 断网系统应用（iptables，重启后失效需重跑）**：
+   `tuning/p9_netblock.sh` 会从 `/data/system/packages.list` 按包名动态解析 UID（并自动跳过 `UID < 10000` 的系统共享 UID，避免不同固件/重装误封），对 10 个独立 UID 的广告/遥测/预装应用（sysreport、messageprovider、ccosservice、sky.ccapi、预装浏览器、儿童频道、主题包等）下发 `iptables`/`ip6tables` 的 `owner --uid-owner ... -j DROP` 规则；`tuning/p9_netunblock.sh` 一键恢复。
+   `tuning/p9_apply_all.sh` 可一键串联 `p9tune.sh --once` + `p9_netblock.sh`（加 `--perf` 参数可同时将 CPU 切至 `performance` 锁最高频 1.5 GHz）。
    > **切勿**把 `uid=1000`（android.uid.system）加进断网名单——movieplatform 与 system_server/NTP 共用该 UID，断它等于断全网。规则是运行时的，重启后重跑脚本即可。
 6. **CPU performance 调频（运行时生效，持久化未解决）**：
    `for c in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do echo performance > $c; done` 可锁最高频（实测 4 核稳定 1.5 GHz，应用切换 WaitTime ~25 ms）。
